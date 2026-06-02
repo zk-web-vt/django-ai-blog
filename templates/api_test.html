@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>AI 博客</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial; background: #f4f4f4; }
+        .header { background: #222; color: white; padding: 30px; text-align: center; }
+        .container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card { background: white; border-radius: 8px; padding: 25px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .card h2 { margin-bottom: 10px; }
+        .card h2 a { color: #333; text-decoration: none; }
+        .card h2 a:hover { color: #007bff; }
+        .meta { color: #888; font-size: 14px; margin-bottom: 10px; }
+        .tag { display: inline-block; background: #007bff; color: white; padding: 3px 10px; border-radius: 12px; margin: 3px; font-size: 13px; }
+        .section-title { font-size: 20px; margin: 30px 0 15px; border-left: 4px solid #007bff; padding-left: 10px; }
+        
+        #ai-section { display: none; }
+        .ai-box { border: 2px dashed #ccc; border-radius: 8px; padding: 20px; text-align: center; }
+        .ai-box img { max-width: 300px; max-height: 200px; margin: 15px 0; display: none; }
+        .btn { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+        .btn:hover { background: #0056b3; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .result-tag { display: inline-block; background: #28a745; color: white; padding: 5px 12px; border-radius: 15px; margin: 5px; cursor: pointer; }
+        .result-tag:hover { background: #1e7e34; }
+        
+        .back-link { margin: 20px 0; }
+        .back-link a { color: #007bff; }
+        #detail { display: none; }
+        .comment { background: #f9f9f9; padding: 10px; margin: 10px 0; border-left: 3px solid #007bff; }
+        .comment .nickname { font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🤖 AI 智能博客</h1>
+        <p>上传图片，AI 自动识别并生成标签</p>
+    </div>
+
+    <div class="container">
+        <div id="home">
+            <div class="card">
+                <button class="btn" onclick="toggleAI()">📷 上传图片，AI 自动打标签</button>
+                <div id="ai-section">
+                    <div class="ai-box">
+                        <input type="file" id="imageInput" accept="image/*" onchange="previewImage()">
+                        <br>
+                        <img id="preview">
+                        <br>
+                        <button class="btn" id="recognizeBtn" onclick="recognizeImage()" disabled>🔍 AI 识别</button>
+                        <div id="ai-loading" style="display:none; margin-top: 10px;">⏳ AI 正在识别...</div>
+                        <div id="ai-results" style="margin-top: 15px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="section-title">📝 文章列表</h2>
+            <div id="post-list">加载中...</div>
+        </div>
+
+        <div id="detail">
+            <div class="back-link"><a href="#" onclick="showHome()">← 返回文章列表</a></div>
+            <div id="detail-content"></div>
+            <h3 class="section-title">💬 评论</h3>
+            <div id="comment-list"></div>
+        </div>
+    </div>
+
+    <script>
+        const csrftoken = '{{ csrf_token }}';
+        const API = 'http://127.0.0.1:8000/api';
+        let selectedTags = [];
+
+        function toggleAI() {
+            const section = document.getElementById('ai-section');
+            section.style.display = section.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function previewImage() {
+            const file = document.getElementById('imageInput').files[0];
+            const preview = document.getElementById('preview');
+            const btn = document.getElementById('recognizeBtn');
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    btn.disabled = false;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function recognizeImage() {
+            const file = document.getElementById('imageInput').files[0];
+            const formData = new FormData();
+            formData.append('image', file);
+
+            document.getElementById('ai-loading').style.display = 'block';
+            document.getElementById('ai-results').innerHTML = '';
+            selectedTags = [];
+
+            try {
+                const res = await fetch(`${API}/recognize/`, { 
+                    method: 'POST', 
+                    body: formData,
+                    headers: {
+                                  'X-CSRFToken': csrftoken
+                    } 
+                });
+                const data = await res.json();
+                document.getElementById('ai-loading').style.display = 'none';
+
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+
+                let html = '<p style="font-weight:bold; margin-bottom:10px;">✅ 识别结果（点击添加到标签）：</p>';
+                data.results.forEach(r => {
+                    html += `<span class="result-tag" onclick="addTag('${r.tag}')">${r.tag} (${r.probability}%)</span>`;
+                });
+                html += '<p style="margin-top:10px; font-size:14px; color:#666;">已选标签：<span id="selectedDisplay"></span></p>';
+                html += '<button class="btn" onclick="createPost()" style="margin-top:10px; background:#28a745;">📝 用这些标签创建文章</button>';
+                document.getElementById('ai-results').innerHTML = html;
+            } catch (e) {
+                document.getElementById('ai-loading').style.display = 'none';
+                alert('识别失败：' + e);
+            }
+        }
+
+        function addTag(tag) {
+            if (!selectedTags.includes(tag)) {
+                selectedTags.push(tag);
+                document.getElementById('selectedDisplay').textContent = selectedTags.join('、');
+            }
+        }
+      
+                async function createPost() {
+            if (selectedTags.length === 0) {
+                alert('请先选择至少一个标签');
+                return;
+            }
+            
+            const res = await fetch(`${API}/create-post/`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    title: 'AI识别文章 - ' + new Date().toLocaleString(),
+                    body: '这篇文章的标签由 AI 自动生成。',
+                    tags: selectedTags.join(',')
+                }),
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                }
+            });
+            
+            const data = await res.json();
+            if (data.id) {
+                alert('✅ ' + data.message);
+                location.reload();
+            } else {
+                alert('创建失败');
+            }
+        }
+
+
+
+        function showHome() {
+            document.getElementById('home').style.display = 'block';
+            document.getElementById('detail').style.display = 'none';
+        }
+
+        async function showDetail(postId) {
+            document.getElementById('home').style.display = 'none';
+            document.getElementById('detail').style.display = 'block';
+
+            const postRes = await fetch(`${API}/posts/${postId}/`);
+            const post = await postRes.json();
+            document.getElementById('detail-content').innerHTML = `
+                <div class="card">
+                    <h2>${post.title}</h2>
+                    <div class="meta">分类：${post.category.name} | 作者：${post.author} | ${new Date(post.created_time).toLocaleString('zh-CN')}</div>
+                    <p>${post.body}</p>
+                </div>
+            `;
+
+            const commentRes = await fetch(`${API}/comments/comments/`);
+            const comments = await commentRes.json();
+            const postComments = comments.filter(c => c.post === postId);
+            let html = '';
+            if (postComments.length === 0) {
+                html = '<p>暂无评论</p>';
+            } else {
+                postComments.forEach(c => {
+                    html += `
+                        <div class="comment">
+                            <span class="nickname">${c.name}</span>
+                            <span class="meta">${new Date(c.created_time).toLocaleString('zh-CN')}</span>
+                            <p>${c.text}</p>
+                        </div>
+                    `;
+                });
+            }
+            document.getElementById('comment-list').innerHTML = html;
+        }
+
+        fetch(`${API}/posts/`)
+            .then(res => res.json())
+            .then(posts => {
+                let html = '';
+                posts.forEach(post => {
+                    let tags = post.tags.map(t => `<span class="tag">${t.name}</span>`).join('');
+                    html += `
+                        <div class="card">
+                            <h2><a href="#" onclick="showDetail(${post.id})">${post.title}</a></h2>
+                            <div class="meta">分类：${post.category.name} | 作者：${post.author} | ${new Date(post.created_time).toLocaleDateString('zh-CN')}</div>
+                            <p>${post.excerpt}</p>
+                            <div>${tags}</div>
+                        </div>
+                    `;
+                });
+                document.getElementById('post-list').innerHTML = html;
+            });
+    </script>
+</body>
+</html>
