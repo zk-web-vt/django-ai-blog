@@ -23,4 +23,10 @@ urlpatterns = [
     path('', include('comments.urls')),
     path('api/', include('blog.api_urls')),
     path('api/comments/', include('comments.api_urls')),
+    path('api/quiz/',include('quiz.api_urls')),
+    path('api/book/',include('book.api_urls')),
+    path('api/movie/',include('movie.api_urls')),
+    path('books/',include('book.urls')),
+    path('quiz/',include('quiz.urls')),
+    path('movie/',include('movie.urls')),
 ]

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>题目列表</title>
+</head>
+<body>
+    <h1>📚 题目列表（来自 API）</h1>
+    <div id="quiz-list">加载中...</div>
+
+    <script>
+        fetch('/api/quiz/questions/')
+            .then(res => res.json())
+            .then(quizs => {
+                let html = '';
+                quizs.forEach(quiz => {
+                    html += `
+                        <div class="quiz">
+                            <h2>${quiz.title}</h2>
+                            <p class="answer"></p>
+                        </div>
+                    `;
+                });
+                document.getElementById('quiz-list').innerHTML = html;
+            });
+    </script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>图书列表</title>
+    <style>
+        body { font-family: Arial; max-width: 600px; margin: 50px auto; }
+        .book { border-bottom: 1px solid #ddd; padding: 15px 0; }
+        .book h2 { margin: 0; }
+        .author { color: #888; }
+    </style>
+</head>
+<body>
+    <h1>📚 图书列表（来自 API）</h1>
+    <div id="book-list">加载中...</div>
+
+    <script>
+        fetch('/api/book/books/')
+            .then(res => res.json())
+            .then(books => {
+                let html = '';
+                books.forEach(book => {
+                    html += `
+                        <div class="book">
+                            <h2>${book.title}</h2>
+                            <p class="author">作者：${book.author}</p>
+                        </div>
+                    `;
+                });
+                document.getElementById('book-list').innerHTML = html;
+            });
+    </script>
+</body>
+</html>

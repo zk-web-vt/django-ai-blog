@@ -40,6 +40,9 @@ INSTALLED_APPS = [
     'blog.apps.BlogConfig',
     'comments.apps.CommentsConfig',
     'rest_framework',
+    'quiz',
+    'book',
+    'movie',
 ]
 
 MIDDLEWARE = [

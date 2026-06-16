@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>电影列表</title>
+</head>
+<body>
+    <h1>📚 电影列表（来自 API）</h1>
+    <div id="movie-list">加载中...</div>
+
+    <script>
+        fetch('/api/movie/movies/')
+            .then(res => res.json())
+            .then(movies => {
+                let html = '';
+                movies.forEach(movie => {
+                    html += `
+                        <div class="movie">
+                            <h2>${movie.title}</h2>
+                            <p>${movie.director}</p>
+                            <p>${movie.year}</p>
+                            <p>${movie.category}</p>
+                            <p>${movie.score}</p>
+                            <p>${movie.introduction}</p>
+                        </div>
+                    `;
+                });
+                document.getElementById('movie-list').innerHTML = html;
+            });
+    </script>
+</body>
+</html>
